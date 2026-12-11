@@ -11,3 +11,7 @@ tmp/commit_msg.tmp
 code_analysis_results/
 /tools/analyze_code_config.bat
 .reasonix/
+
+# Python bytecode
+__pycache__/
+*.pyc
