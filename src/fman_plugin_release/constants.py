@@ -6,7 +6,9 @@ VERSION_KEY = "version"
 # fman++ would show a stale ref, or one that points at another repository.
 INSTALL_RECORD_KEYS = ("url", "ref", "source", "location")
 # Folders under Plugins\User that are not plugins.
-SKIP_DIRS = frozenset({"Settings"})
+SKIP_DIRS = frozenset({"Settings", "fman-plus-plus-plugin-scaffold"})
+# Local state of the tickets watcher. Its changes never block a release and are never committed.
+IGNORED_CHANGES = ("tools/tickets-watcher.json",)
 
 TAG_PREFIX = "v"
 START_VERSION = "1.0.0"

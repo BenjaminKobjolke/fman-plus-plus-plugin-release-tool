@@ -6,7 +6,7 @@ from enum import Enum
 from pathlib import Path
 
 from fman_plugin_release import plugin_json
-from fman_plugin_release.constants import GH_RELEASE_NOT_FOUND
+from fman_plugin_release.constants import GH_RELEASE_NOT_FOUND, IGNORED_CHANGES
 from fman_plugin_release.runner import CommandError, Runner
 
 _GITHUB_REMOTE = re.compile(r"github\.com[/:]([^/]+/[^/]+?)(?:\.git)?/?$")
@@ -62,7 +62,11 @@ def read_state(path: Path, runner: Runner) -> RepoState:
         version=plugin_json.version_of(plugin_json.read(path)),
         latest_release=latest,
         commits_since_release=_commits_since(latest, path, runner) if has_upstream else 0,
-        dirty=runner.query(["git", "status", "--porcelain"], path) != "",
+        dirty=runner.query(
+            ["git", "status", "--porcelain", "--", ".", *(f":!{p}" for p in IGNORED_CHANGES)],
+            path,
+        )
+        != "",
         # Without an upstream branch nothing guarantees the release commit can be pushed.
         unpushed=not has_upstream or _count(["@{u}..HEAD"], path, runner) > 0,
     )

@@ -31,7 +31,7 @@ The plugin root defaults to `%APPDATA%\fman\Plugins\User`. Change it with `--roo
 
 ### `audit`
 
-Lists every git folder under the root except `Settings`:
+Lists every git folder under the root except `Settings` and `fman-plus-plus-plugin-scaffold`:
 
 ```
 plugin        version  release  new commits  status
@@ -45,6 +45,8 @@ FilterByDate  1.0.0    v1.0.0   0            ok
   - `ok`: the latest release is the latest commit.
   - `needs release`: there is no release, or new commits came after it.
   - `blocked`: uncommitted changes, unpushed commits or no upstream branch.
+    Changes to `tools/tickets-watcher.json` (tickets watcher state) do not count, and a release
+    never commits them.
 
 The exit code is 1 when any plugin is not `ok`.
 

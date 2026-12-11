@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from fman_plugin_release import plugin_json
+from fman_plugin_release.audit import find_plugins
 from fman_plugin_release.cli import main
 from fman_plugin_release.runner import CommandError, Runner
 
@@ -62,6 +63,8 @@ def plugin(tmp_path: Path) -> Path:
         _git(checkout, "config", key, value)
     plugin_json.write(checkout, {"url": "https://api.github.com/repos/x/y", "ref": "abc"})
     (checkout / "plugin.py").write_text("x = 1\n", encoding="utf-8")
+    (checkout / "tools").mkdir()
+    (checkout / "tools" / "tickets-watcher.json").write_text("{}\n", encoding="utf-8")
     _git(checkout, "add", ".")
     _git(checkout, "commit", "-m", "init")
     _git(checkout, "push", "-u", "origin", "main")
@@ -79,6 +82,23 @@ def test_stale_plugin_is_released_and_then_ok(plugin: Path) -> None:
     assert "refs/tags/v1.0.0" in _git(plugin, "ls-remote", "--tags", "origin")
     assert runner.created[0][:4] == ["gh", "release", "create", "v1.0.0"]
     assert main(["audit", "--root", root], runner) == 0
+
+
+def test_tickets_watcher_changes_do_not_block_and_stay_uncommitted(plugin: Path) -> None:
+    watcher = plugin / "tools" / "tickets-watcher.json"
+    watcher.write_text('{"changed": true}\n', encoding="utf-8")
+    runner = GhFakingRunner()
+
+    assert main(["release", str(plugin)], runner) == 0
+
+    assert runner.created[0][3] == "v1.0.0"
+    assert _git(plugin, "status", "--porcelain") == "M tools/tickets-watcher.json"
+    assert watcher.read_text(encoding="utf-8") == '{"changed": true}\n'
+
+
+def test_scaffold_is_not_a_plugin(tmp_path: Path) -> None:
+    (tmp_path / "fman-plus-plus-plugin-scaffold" / ".git").mkdir(parents=True)
+    assert find_plugins(tmp_path) == []
 
 
 def test_dirty_plugin_is_refused_and_left_alone(plugin: Path) -> None:
